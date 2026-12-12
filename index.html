@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d30">
+<meta name="color-scheme" content="light">
+<title>우물가의 진영 · Camp by the Wells (Demo)</title>
+<style>
+  :root{
+    --bg-deep:#0a2f26; --green:#145c45; --green-dark:#0b3d30; --green-soft:#e6f2ec;
+    --gold:#c6a04a; --gold-bright:#e4c878; --gold-deep:#8f6f28;
+    --cream:#fffaf0; --card:#fffcf6; --text:#142823; --muted:#5a6d66; --line:rgba(198,160,74,.4);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg-deep);overflow:hidden;overscroll-behavior:none;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Segoe UI","Apple SD Gothic Neo","Noto Sans KR","Noto Sans",system-ui,sans-serif;color:var(--text)}
+  [hidden]{display:none !important}
+  .shell{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;overflow:hidden;background:#000;touch-action:none}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;
+    background:linear-gradient(rgba(20,40,30,.35),rgba(20,30,20,.6)),url(assets/bg.jpg) center/cover no-repeat;z-index:10}
+  .card{background:linear-gradient(#fbf1d6,#f1e0b4);border:4px solid #5a3b22;border-radius:18px;padding:14px 16px 16px;
+    width:100%;max-width:340px;max-height:100%;overflow:auto;text-align:center;
+    box-shadow:inset 0 0 0 2px #d9b865,inset 0 0 24px rgba(120,80,30,.25),0 16px 36px rgba(0,0,0,.45)}
+  .hero{display:flex;justify-content:center;align-items:flex-end;gap:0;margin:2px 0 6px;height:84px;pointer-events:none}
+  .hero img{height:76px;width:auto;margin:0 -4px;filter:drop-shadow(0 4px 3px rgba(60,30,10,.35))}
+  .hero img.tall{height:90px}
+  .ctlrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .lang{display:flex;background:var(--cream);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .lang button,.chip{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;
+    font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;cursor:pointer;min-height:32px}
+  .lang button[aria-pressed="true"]{background:var(--green-dark);color:var(--gold-bright)}
+  .chip{background:var(--cream);border:1px solid var(--line)}
+  .chip[aria-pressed="true"]{background:var(--green-dark);color:var(--gold-bright)}
+  .kicker{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--gold-deep);background:#f4e8c6;
+    display:inline-block;border-radius:999px;padding:3px 10px;margin-bottom:6px}
+  h1{font-size:25px;color:var(--green-dark);line-height:1.2;margin:2px 0 4px}
+  h2{font-size:22px;color:var(--green-dark);line-height:1.25;margin:2px 0 6px}
+  .sub{color:var(--muted);font-size:13.5px;line-height:1.55;margin-bottom:8px}
+  .narr{font-size:14.5px;line-height:1.7;color:var(--text);text-align:left;margin:6px 0 4px}
+  ul.how{list-style:none;text-align:left;margin:8px 0 10px;display:flex;flex-direction:column;gap:6px}
+  ul.how li{font-size:13px;line-height:1.45;padding-left:22px;position:relative}
+  ul.how li::before{content:"";position:absolute;left:3px;top:6px;width:9px;height:9px;background:var(--gold);
+    transform:rotate(45deg);border-radius:2px}
+  .btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:700;border-radius:14px;padding:13px 16px;
+    min-height:50px;width:100%;display:flex;align-items:center;justify-content:center;margin-top:8px}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:url(assets/ui_btn.png) center/100% 100% no-repeat;color:#fffbe8;border:0;border-radius:0;
+    text-shadow:0 1px 0 #0b3d30,0 0 4px #0b3d30,1px 1px 2px #0b3d30;font-size:16px;min-height:56px;filter:drop-shadow(0 5px 4px rgba(60,30,10,.35))}
+  .btn.ghost{background:#fff6dc;color:#5a3b22;border:2px solid #b98f45}
+  .note{font-size:11px;color:var(--muted);line-height:1.45;margin-top:10px}
+  .best{display:inline-block;font-size:12px;font-weight:700;color:var(--gold-deep);background:#f4e8c6;border-radius:999px;padding:4px 10px;margin:4px 0}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0 4px}
+  .stats div{background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:8px 6px}
+  .stats b{display:block;font-size:20px;color:var(--green-dark)}
+  .stats span{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-top:2px}
+  .teaser{margin-top:10px;text-align:left;background:#f6efdc;border:1px dashed var(--gold);border-radius:12px;padding:10px 12px}
+  .teaser b{display:block;color:var(--gold-deep);font-size:12px;margin-bottom:4px}
+  .teaser p{font-size:12.5px;line-height:1.55}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="frame" id="frame">
+    <canvas id="cv" aria-label="Defense game battlefield"></canvas>
+
+    <section class="ov" id="ovStart">
+      <div class="card">
+        <div class="ctlrow">
+          <div class="lang"><button type="button" data-lang="ko">한글</button><button type="button" data-lang="en">EN</button></div>
+          <button type="button" class="chip" data-act="sfx">SFX</button>
+        </div>
+        <div class="hero" aria-hidden="true"><img src="assets/u_shield.png" alt=""><img class="tall" src="assets/u_spear.png" alt=""><img src="assets/u_horse.png" alt=""><img src="assets/u_archer.png" alt=""><img src="assets/u_water.png" alt=""></div>
+        <span class="kicker" data-i18n="demo">데모 · 스테이지 1</span>
+        <h1 data-i18n="title">우물가의 진영</h1>
+        <p class="sub" data-i18n="subtitle">병사를 배치하고, 같은 병사를 합체해 강하게 만들고, 몰려오는 8개의 웨이브를 막아 내요.</p>
+        <ul class="how">
+          <li data-i18n="how1">아래 상점의 병사 카드를 탭하거나 칸으로 끌어서 배치해요. 비용은 대추야자(보급)예요.</li>
+          <li data-i18n="how2">같은 병사·같은 등급을 끌어서 겹치면 합체! 훨씬 강해져요 (★ 최대 3).</li>
+          <li data-i18n="how3">창병·기병은 자기 줄 앞쪽의 적을, 궁수는 멀리 있는 적을 쏴요. 방패병은 그 줄의 적을 막아 줘요.</li>
+          <li data-i18n="how4">카드 새로고침은 무료예요. 운이 아니라 배치와 합체 전략으로 이겨요.</li>
+        </ul>
+        <div class="best" id="bestChip" hidden></div>
+        <button type="button" class="btn primary" id="btnStart" data-i18n="start">시작하기</button>
+        <p class="note" data-i18n="note">역사에서 교훈을 빌려 온 창작 데모예요. 실제 인물은 등장하지 않아요.</p>
+      </div>
+    </section>
+
+    <section class="ov" id="ovNarr" hidden>
+      <div class="card">
+        <span class="kicker" data-i18n="narrKicker">스테이지 1</span>
+        <h2 data-i18n="narrTitle">바드르의 우물가</h2>
+        <!-- SCHOLAR REVIEW: narration below makes general historical claims about Badr; keep generic, verify wording -->
+        <p class="narr" data-i18n="narrBody">…</p>
+        <button type="button" class="btn primary" id="btnNarr" data-i18n="narrGo">진영으로</button>
+      </div>
+    </section>
+
+    <section class="ov" id="ovEnd" hidden>
+      <div class="card">
+        <div class="ctlrow">
+          <div class="lang"><button type="button" data-lang="ko">한글</button><button type="button" data-lang="en">EN</button></div>
+          <button type="button" class="chip" data-act="sfx">SFX</button>
+        </div>
+        <h2 id="endTitle">승리했어요</h2>
+        <p class="sub" id="endBlurb"></p>
+        <div class="stats">
+          <div><b id="sWave">0</b><span data-i18n="stWave">막아 낸 웨이브</span></div>
+          <div><b id="sHp">0</b><span data-i18n="stHp">남은 진영 체력</span></div>
+          <div><b id="sKills">0</b><span data-i18n="stKills">물리친 적</span></div>
+          <div><b id="sMerges">0</b><span data-i18n="stMerges">합체 횟수</span></div>
+          <div><b id="sTier">0</b><span data-i18n="stTier">최고 등급</span></div>
+          <div><b id="sTime">0</b><span data-i18n="stTime">걸린 시간</span></div>
+        </div>
+        <div class="best" id="endBest"></div>
+        <div class="teaser" id="teaser" hidden>
+          <!-- SCHOLAR REVIEW: Uhud teaser — general claim about archers leaving their post; verify wording -->
+          <b data-i18n="teaserTitle">다음 스테이지 예고 · 우후드</b>
+          <p data-i18n="teaserBody">…</p>
+        </div>
+        <button type="button" class="btn primary" id="btnRestart" data-i18n="restart">바로 다시 하기</button>
+        <button type="button" class="btn ghost" id="btnHome" data-i18n="home">처음 화면으로</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ===================== text (KO / EN) ===================== */
+const T = {
+  ko: {
+    demo: "데모 · 스테이지 1", title: "우물가의 진영",
+    subtitle: "병사를 배치하고, 같은 병사를 합체해 강하게 만들고, 몰려오는 8개의 웨이브를 막아 내요.",
+    how1: "아래 상점의 병사 카드를 탭하거나 칸으로 끌어서 배치해요. 비용은 대추야자(보급)예요.",
+    how2: "같은 병사·같은 등급을 끌어서 겹치면 합체! 훨씬 강해져요 (★ 최대 3).",
+    how3: "창병·기병은 자기 줄 앞쪽의 적을, 궁수는 멀리 있는 적을 쏴요. 방패병은 그 줄의 적을 막아 줘요.",
+    how4: "카드 새로고침은 무료예요. 운이 아니라 배치와 합체 전략으로 이겨요.",
+    start: "시작하기", note: "역사에서 교훈을 빌려 온 창작 데모예요. 실제 인물은 등장하지 않아요.",
+    narrKicker: "스테이지 1", narrTitle: "바드르의 우물가",
+    // SCHOLAR REVIEW: generic description of Badr and its commonly cited lessons.
+    narrBody: "역사에서 바드르는 적은 수의 사람들이 훨씬 많은 상대를 맞섰던 싸움으로 전해져요. 그날의 교훈으로는 흔히 믿음과 규율, 그리고 각자 맡은 자리를 지키는 일이 이야기돼요. 이 데모에서도 승리의 열쇠는 운이 아니라 배치와 합체 전략이에요.",
+    narrGo: "진영으로",
+    win: "승리했어요", lose: "다시 도전해요",
+    winBlurb: "모두가 자기 자리를 지켜 진영을 지켜 냈어요.",
+    loseBlurb: "진영이 버티지 못했어요. 배치를 바꿔 다시 해 봐요. 앞줄 창병과 방패병이 도움이 돼요.",
+    stWave: "막아 낸 웨이브", stHp: "남은 진영 체력", stKills: "물리친 적", stMerges: "합체 횟수", stTier: "최고 등급", stTime: "걸린 시간",
+    teaserTitle: "다음 스테이지 예고 · 우후드",
+    // SCHOLAR REVIEW: generic Uhud lesson (archers leaving their post).
+    teaserBody: "언덕 위 궁수들에게 자리를 지키라는 당부가 있었지만, 일부가 자리를 떠나면서 전세가 바뀌었다고 전해져요. 자리를 지키는 것의 의미를 다음 스테이지에서 다뤄 볼 예정이에요.",
+    restart: "바로 다시 하기", home: "처음 화면으로",
+    bestChip: (b) => "최고 기록: " + (b.wins > 0 ? "승리 " + b.wins + "회 · 최고 체력 " + b.bestHp : "웨이브 " + b.bestWave + "까지"),
+    wave: "웨이브", camp: "진영", startWave: "전투 시작", auto: "초 후 자동 시작", next: "다음 적",
+    reroll: "새로고침", free: "무료", sell: "여기로 끌면 되팔기",
+    noRoom: "빈 칸이 없어요. 합체하거나 되팔아요", noMoney: "대추야자가 부족해요", cantPlace: "여기엔 놓을 수 없어요",
+    merged: "합체!", sold: "되팔기", resting: "쉬는 중",
+    waveClear: (n) => "웨이브 " + n + " 막아 냈어요!", waveIn: (n) => "웨이브 " + n,
+    lastWave: "마지막 웨이브 · 많은 수의 상대", effective: "효과적!",
+    units: { archer: "궁수", spear: "창병", shield: "방패병", horse: "기병", water: "물 운반병" },
+    enemies: { light: "경보병", armor: "중갑병", cav: "기병" },
+    hint: "같은 병사끼리 끌어 겹치면 합체!",
+    sec: "초"
+  },
+  en: {
+    demo: "Demo · Stage 1", title: "Camp by the Wells",
+    subtitle: "Deploy soldiers, merge identical ones to make them stronger, and hold the camp through 8 waves.",
+    how1: "Tap a card in the shop below, or drag it onto a slot. Cost is paid in dates (supply).",
+    how2: "Drag a soldier onto the same soldier of the same tier to merge — much stronger (★ up to 3).",
+    how3: "Spearmen and horsemen hit enemies ahead in their own lane; archers shoot far. Shield bearers hold their lane.",
+    how4: "Refreshing the shop is free. You win with placement and merging, not luck.",
+    start: "Start", note: "A fictional demo inspired by lessons from history. No real persons appear.",
+    narrKicker: "Stage 1", narrTitle: "The wells of Badr",
+    // SCHOLAR REVIEW: generic description of Badr and its commonly cited lessons.
+    narrBody: "History remembers Badr as a day when a small group faced a much larger force. Its lessons are often described as trust, discipline, and each person holding their post. In this demo, too, victory comes from placement and merging — not luck.",
+    narrGo: "To the camp",
+    win: "Victory", lose: "Try again",
+    winBlurb: "Everyone held their post and the camp stood.",
+    loseBlurb: "The camp could not hold. Change your formation and try again — front-row spearmen and shield bearers help.",
+    stWave: "Waves held", stHp: "Camp health left", stKills: "Opponents stopped", stMerges: "Merges", stTier: "Best tier", stTime: "Time",
+    teaserTitle: "Next stage preview · Uhud",
+    // SCHOLAR REVIEW: generic Uhud lesson (archers leaving their post).
+    teaserBody: "Archers on a hill were told to hold their position; it is reported that when some left it, the tide turned. The next stage will explore what holding your post means.",
+    restart: "Play again", home: "Title screen",
+    bestChip: (b) => "Best: " + (b.wins > 0 ? b.wins + " win(s) · best camp health " + b.bestHp : "reached wave " + b.bestWave),
+    wave: "Wave", camp: "Camp", startWave: "Start battle", auto: "s to auto start", next: "Next",
+    reroll: "Refresh", free: "free", sell: "Drop here to sell",
+    noRoom: "No empty slot. Merge or sell a soldier", noMoney: "Not enough dates", cantPlace: "Can't place it here",
+    merged: "Merged!", sold: "Sold", resting: "resting",
+    waveClear: (n) => "Wave " + n + " held!", waveIn: (n) => "Wave " + n,
+    lastWave: "Final wave · a large force", effective: "Effective!",
+    units: { archer: "Archer", spear: "Spearman", shield: "Shield", horse: "Horseman", water: "Water bearer" },
+    enemies: { light: "Light inf.", armor: "Armored", cav: "Cavalry" },
+    hint: "Drag same soldiers together to merge!",
+    sec: "s"
+  }
+};
+let LANG = "ko";
+try { LANG = localStorage.getItem("bg-lang") === "en" ? "en" : "ko"; } catch (e) {}
+const tr = (k) => T[LANG][k];
+
+/* ===================== constants ===================== */
+const W = 360;
+let H = 780, FT = 54, GT = 480, CH = 62, SHOP_Y = 684;
+const COLS = 3, ROWS = 3, WAVES = 8, BASE_MAX = 100;
+const TM = [0, 1, 2.2, 5];               // tier multipliers (merging 2 always beats 2 separate units)
+const TIER_COL = [null, [47, 138, 95], [45, 127, 168], [224, 181, 74]];
+const U = {
+  archer: { cost: 4, dmg: 9, rate: 0.9, range: 300, kind: "ranged" },
+  spear:  { cost: 4, dmg: 16, rate: 1.0, range: 125, kind: "lane", vs: { cav: 2 } },
+  shield: { cost: 5, dmg: 5, rate: 1.0, range: 80, kind: "lane", hp: 150 },
+  horse:  { cost: 6, dmg: 24, rate: 1.3, range: 200, kind: "lane", vs: { light: 1.5 } },
+  water:  { cost: 5, gen: 1, rate: 2.6, kind: "eco" }
+};
+const E = {
+  light: { hp: 40, spd: 30, armor: 0, dmg: 6, reward: 1 },
+  armor: { hp: 130, spd: 19, armor: 5, dmg: 12, reward: 2 },
+  cav:   { hp: 70, spd: 56, armor: 1, dmg: 9, reward: 2 }
+};
+const WAVE_MIX = [[6, 0, 0], [8, 0, 2], [8, 3, 0], [6, 2, 5], [10, 4, 3], [8, 5, 6], [12, 6, 6], [16, 8, 8]];
+const LANEPAT = [1, 0, 2, 1, 2, 0, 0, 1, 2, 2, 1, 0];
+// deterministic shop rotation — no random draws, refreshing is free
+const POOL = ["spear", "archer", "archer", "shield", "spear", "water", "horse", "archer", "spear", "shield", "archer", "horse", "spear", "water", "archer", "horse"];
+
+/* ===================== helpers ===================== */
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), frame = $("frame");
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const rgb = (c, a) => a == null ? "rgb(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + ")" : "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a + ")";
+const shade = (c, k) => [clamp(c[0] * k, 0, 255), clamp(c[1] * k, 0, 255), clamp(c[2] * k, 0, 255)];
+function rr(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+const fieldT = (y) => clamp((y - (FT + 30)) / (GT - (FT + 30)), 0, 1);
+const laneX = (l, y) => W / 2 + (l - 1) * lerp(66, 120, fieldT(y));
+const cellX = (i) => W / 2 + ((i % COLS) - 1) * 120;
+const cellY = (i) => GT + Math.floor(i / COLS) * CH + CH / 2;
+const perspS = (y) => lerp(0.6, 1.0, fieldT(y));
+
+/* ===================== state ===================== */
+let S;
+let BEST = { wins: 0, bestWave: 0, bestHp: 0 };
+try { BEST = Object.assign(BEST, JSON.parse(localStorage.getItem("bg-best") || "{}")); } catch (e) {}
+let SFX_ON = false;
+function freshState() {
+  return {
+    mode: "start", wave: 1, supply: 12, base: BASE_MAX, grid: new Array(COLS * ROWS).fill(null),
+    enemies: [], projs: [], parts: [], texts: [], banner: null, toast: null,
+    shop: [], poolIdx: 0, spawnQ: [], waveT: 0, passiveT: 0, prepT: 20, time: 0,
+    kills: 0, merges: 0, bestTier: 1, shake: 0, hitstop: 0, speed: 1, drag: null, sel: -1, selT: 0,
+    btns: [], eid: 0, wallFlash: [0, 0, 0], result: null, hintT: 0, merged1: false
+  };
+}
+function fillShop() { S.shop = [0, 1, 2].map(() => POOL[(S.poolIdx++) % POOL.length]); }
+
+/* ===================== sound: short sfx only, off by default, no music ===================== */
+let AC = null, lastShoot = 0;
+function tone(f1, f2, dur, vol, type, delay) {
+  if (!SFX_ON) return;
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), n = AC.currentTime + (delay || 0);
+    o.type = type || "sine"; o.frequency.setValueAtTime(f1, n); o.frequency.exponentialRampToValueAtTime(f2, n + dur);
+    g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+    o.connect(g); g.connect(AC.destination); o.start(n); o.stop(n + dur + 0.03);
+  } catch (e) {}
+}
+const SFX = {
+  place: () => tone(300, 420, 0.1, 0.05, "triangle"),
+  merge: (t) => { tone(520, 700, 0.12, 0.05); tone(660, 900, 0.12, 0.05, "sine", 0.08); tone(880, 1320, 0.22, 0.05, "sine", 0.16); if (t === 3) tone(1100, 1650, 0.3, 0.04, "sine", 0.26); },
+  shoot: () => { const n = performance.now(); if (n - lastShoot < 90) return; lastShoot = n; tone(900, 500, 0.05, 0.012, "triangle"); },
+  hit: () => tone(220, 140, 0.06, 0.03, "square"),
+  base: () => tone(150, 70, 0.22, 0.07, "triangle"),
+  coin: () => tone(1000, 1400, 0.07, 0.025),
+  wave: () => { tone(440, 440, 0.12, 0.04); tone(660, 660, 0.16, 0.04, "sine", 0.14); },
+  win: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.28, 0.04, "sine", i * 0.12)); },
+  lose: () => { tone(330, 220, 0.4, 0.04); },
+  click: () => tone(600, 700, 0.05, 0.03)
+};
+
+/* ===================== effects ===================== */
+function puff(x, y, n, c, sp, up) {
+  for (let i = 0; i < n; i++) S.parts.push({ k: "dot", x, y, vx: rnd(-1, 1) * (sp || 40), vy: rnd(-1, 0.2) * (up || 40), g: 60, life: 0.6, max: 0.6, r: rnd(2, 4.5), c: c || "rgba(222,198,150,.85)" });
+}
+function sparks(x, y, n, c, sp) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = rnd(0.4, 1) * (sp || 110); S.parts.push({ k: "spark", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 0, life: 0.5, max: 0.5, r: rnd(2, 5), c: c || "rgba(255,230,150,1)" }); }
+}
+function stars(x, y, n) {
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + rnd(-1.2, 1.2), s = rnd(60, 150); S.parts.push({ k: "star", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 180, life: 0.9, max: 0.9, r: rnd(4, 7), c: "rgba(255,226,120,1)", rot: rnd(0, 6) }); }
+}
+function ring(x, y, r0, r1, c, life) { S.parts.push({ k: "ring", x, y, r0, r1, c, life: life || 0.5, max: life || 0.5, vx: 0, vy: 0, g: 0 }); }
+function slash(x, y, c) { S.parts.push({ k: "slash", x, y, c: c || "rgba(255,255,255,.9)", life: 0.18, max: 0.18, vx: 0, vy: 0, g: 0, rot: rnd(-0.6, 0.6) }); }
+function floatText(x, y, text, c, size) { S.texts.push({ x, y, text, c: c || "#fff", size: size || 13, life: 0.85, max: 0.85 }); }
+let lastToast = { text: "", at: 0 };
+function toast(text) {
+  // no spam: the same message is ignored while visible and for 3s afterwards
+  const now = performance.now();
+  if (lastToast.text === text && now - lastToast.at < 3000) return;
+  lastToast = { text, at: now };
+  S.toast = { text, t: 1.5 };
+}
+function banner(text, sub) { S.banner = { text, sub: sub || "", t: 2.2 }; }
+
+/* ===================== core: shop, placement, merge ===================== */
+function unitAt(i) { return S.grid[i]; }
+function newUnit(type, tier) {
+  const u = { type, tier: tier || 1, cd: rnd(0.1, 0.5), anim: 0, pop: 0, lunge: 0, glow: 0, flash: 0, hp: 0, down: false, bob: Math.random() * 6 };
+  if (type === "shield") u.hp = U.shield.hp * TM[u.tier];
+  return u;
+}
+function shieldMax(u) { return U.shield.hp * TM[u.tier]; }
+function firstEmpty(type) {
+  // melee prefer the front row, ranged/eco prefer back rows
+  const order = (type === "archer" || type === "water") ? [6, 7, 8, 3, 4, 5, 0, 1, 2] : [1, 0, 2, 4, 3, 5, 7, 6, 8];
+  for (const i of order) if (!S.grid[i]) return i;
+  return -1;
+}
+function canAfford(type) { return S.supply >= U[type].cost; }
+function buyCard(k, cell) {
+  if (S.mode !== "prep" && S.mode !== "wave") return false;
+  const type = S.shop[k]; if (!type) return false;
+  if (!canAfford(type)) { toast(tr("noMoney")); return false; }
+  if (cell == null || cell < 0) {
+    cell = firstEmpty(type);
+    if (cell < 0) { // auto-merge into a tier-1 copy if there is one
+      cell = S.grid.findIndex((u) => u && u.type === type && u.tier === 1);
+      if (cell < 0) { toast(tr("noRoom")); return false; }
+    }
+  }
+  const tgt = S.grid[cell];
+  if (tgt && !(tgt.type === type && tgt.tier === 1)) { toast(tr("cantPlace")); return false; }
+  S.supply -= U[type].cost;
+  S.shop[k] = POOL[(S.poolIdx++) % POOL.length];
+  if (tgt) doMerge(cell);
+  else { S.grid[cell] = newUnit(type, 1); S.grid[cell].pop = 1; puff(cellX(cell), cellY(cell) + 14, 8); SFX.place(); }
+  return true;
+}
+function reroll() {
+  if (S.mode !== "prep" && S.mode !== "wave") return;
+  fillShop(); SFX.click();
+}
+function moveUnit(a, b) {
+  if (a === b || a < 0 || b < 0) return false;
+  const ua = S.grid[a], ub = S.grid[b];
+  if (!ua) return false;
+  if (!ub) { S.grid[b] = ua; S.grid[a] = null; ua.pop = 0.6; puff(cellX(b), cellY(b) + 14, 5); SFX.place(); return true; }
+  if (ub.type === ua.type && ub.tier === ua.tier && ub.tier < 3) { S.grid[a] = null; doMerge(b); return true; }
+  S.grid[a] = ub; S.grid[b] = ua; ua.pop = 0.5; ub.pop = 0.5; SFX.place(); return true;
+}
+function doMerge(i) {
+  const u = S.grid[i];
+  u.tier += 1; u.pop = 1.6; u.glow = 1; u.cd = 0.2; u.down = false;
+  if (u.type === "shield") u.hp = shieldMax(u);
+  S.merges += 1; S.bestTier = Math.max(S.bestTier, u.tier); S.merged1 = true;
+  const x = cellX(i), y = cellY(i);
+  ring(x, y, 6, 70, "rgba(255,226,130,", 0.55);
+  ring(x, y, 4, 46, "rgba(255,255,255,", 0.35);
+  sparks(x, y, 26, "rgba(255,232,150,1)", 170);
+  stars(x, y - 10, u.tier === 3 ? 9 : 6);
+  floatText(x, y - 36, tr("merged") + " " + "★".repeat(u.tier), "#ffe7a0", u.tier === 3 ? 19 : 17);
+  S.hitstop = 0.07; S.shake = Math.max(S.shake, u.tier === 3 ? 5 : 3);
+  SFX.merge(u.tier);
+}
+function sellUnit(i) {
+  const u = S.grid[i]; if (!u) return;
+  const refund = Math.floor(U[u.type].cost * [0, 1, 2, 4][u.tier] * 0.5);
+  S.grid[i] = null; S.supply += refund;
+  floatText(cellX(i), cellY(i) - 20, tr("sold") + " +" + refund, "#ffe7a0", 14); puff(cellX(i), cellY(i) + 10, 8); SFX.coin();
+}
+
+/* ===================== waves ===================== */
+function buildWave(n) {
+  const mix = WAVE_MIX[n - 1], arr = [];
+  ["light", "armor", "cav"].forEach((t, k) => { for (let i = 0; i < mix[k]; i++) arr.push({ type: t, key: (i + 0.5) / mix[k] + k * 0.001 }); });
+  arr.sort((a, b) => a.key - b.key);
+  const gap = Math.max(0.5, 1.3 - n * 0.09);
+  return arr.map((o, i) => ({ t: 1.0 + i * gap, type: o.type, lane: LANEPAT[(i + n * 2) % LANEPAT.length] }));
+}
+function startWave() {
+  if (S.mode !== "prep") return;
+  S.mode = "wave"; S.spawnQ = buildWave(S.wave); S.waveT = 0;
+  banner(tr("waveIn")(S.wave), S.wave === WAVES ? tr("lastWave") : "");
+  SFX.wave();
+}
+function spawnEnemy(sp) {
+  const d = E[sp.type], sc = 1 + 0.11 * (S.wave - 1);
+  S.eid += 1;
+  S.enemies.push({ id: S.eid, type: sp.type, lane: sp.lane, y: FT + 26, hp: d.hp * sc, max: d.hp * sc, spd: d.spd, armor: d.armor, dmg: d.dmg,
+    flash: 0, blocked: false, atk: 0.6, jit: (hash(S.eid) - 0.5) * 18, step: Math.random() * 6, dead: false, fade: 0 });
+}
+function waveCleared() {
+  const bonus = 4 + S.wave;
+  S.supply += bonus;
+  floatText(W / 2, GT - 60, "+" + bonus, "#ffe7a0", 18);
+  // rested soldiers recover between waves
+  S.grid.forEach((u) => { if (u && u.type === "shield") { u.hp = shieldMax(u); u.down = false; } });
+  if (S.wave >= WAVES) { endGame(true); return; }
+  banner(tr("waveClear")(S.wave));
+  S.wave += 1; S.mode = "prep"; S.prepT = 20;
+  SFX.coin();
+}
+function endGame(won) {
+  S.mode = "end"; S.result = won ? "win" : "lose";
+  const waves = won ? WAVES : S.wave - 1;
+  if (won) { BEST.wins += 1; BEST.bestHp = Math.max(BEST.bestHp, Math.ceil(S.base)); }
+  BEST.bestWave = Math.max(BEST.bestWave, waves);
+  try { localStorage.setItem("bg-best", JSON.stringify(BEST)); } catch (e) {}
+  won ? SFX.win() : SFX.lose();
+  setTimeout(() => showEnd(), won ? 900 : 700);
+}
+
+/* ===================== combat ===================== */
+function applyDmg(e, raw, mul) {
+  if (e.dead) return;
+  const d = Math.max(1, Math.round(raw * (mul || 1) - e.armor));
+  e.hp -= d; e.flash = 0.12;
+  const x = laneX(e.lane, e.y) + e.jit * perspS(e.y);
+  floatText(x + rnd(-6, 6), e.y - 30 * perspS(e.y), String(d), mul > 1 ? "#ffd75e" : "#ffffff", mul > 1 ? 15 : 12);
+  sparks(x, e.y - 14 * perspS(e.y), 4, "rgba(255,255,255,.95)", 70);
+  if (e.hp <= 0) {
+    e.dead = true; e.fade = 0.45;
+    S.kills += 1; S.supply += E[e.type].reward;
+    puff(x, e.y, 10, "rgba(230,214,180,.9)", 50, 50);
+    floatText(x, e.y - 44 * perspS(e.y), "+" + E[e.type].reward, "#ffe7a0", 12);
+  }
+}
+function updateUnits(dt) {
+  S.grid.forEach((u, i) => {
+    if (!u) return;
+    u.anim += dt; u.pop = Math.max(0, u.pop - dt * 3.2); u.glow = Math.max(0, u.glow - dt * 1.4);
+    u.lunge = Math.max(0, u.lunge - dt * 3); u.flash = Math.max(0, u.flash - dt); u.eng = Math.max(0, (u.eng || 0) - dt);
+    if (S.mode !== "wave" || u.down) return;
+    u.cd -= dt;
+    if (u.cd > 0) return;
+    const def = U[u.type], dmg = (def.dmg || 0) * TM[u.tier];
+    const ux = cellX(i), uy = cellY(i), lane = i % COLS;
+    if (def.kind === "eco") {
+      const g = Math.round(def.gen * TM[u.tier]);
+      S.supply += g; u.cd = def.rate; u.lunge = 1; u.eng = 0;
+      floatText(ux, uy - 30, "+" + g, "#ffe7a0", 13); sparks(ux, uy - 10, 3, "rgba(160,215,245,1)", 50);
+      return;
+    }
+    let best = null;
+    for (const e of S.enemies) {
+      if (e.dead) continue;
+      if (def.kind === "ranged") {
+        const ex = laneX(e.lane, e.y) + e.jit;
+        if (Math.hypot(ex - ux, e.y - uy) <= def.range && (!best || e.y > best.y)) best = e;
+      } else if (e.lane === lane && e.y < uy && uy - e.y <= def.range && (!best || e.y > best.y)) best = e;
+    }
+    if (!best) { u.cd = 0.1; return; }
+    u.cd = def.rate; u.lunge = 1; u.eng = 1.4;
+    if (def.kind === "ranged") {
+      S.projs.push({ x: ux, y: uy - 18, tx: laneX(best.lane, best.y) + best.jit, ty: best.y - 12, target: best, dmg, spd: 560, tier: u.tier });
+      SFX.shoot();
+    } else {
+      const mul = (def.vs && def.vs[best.type]) || 1;
+      applyDmg(best, dmg, mul);
+      if (mul > 1 && Math.random() < 0.35) floatText(laneX(best.lane, best.y), best.y - 58 * perspS(best.y), tr("effective"), "#ffd75e", 11);
+      slash(laneX(best.lane, best.y) + best.jit, best.y - 14, u.type === "horse" ? "rgba(255,240,200,.95)" : "rgba(255,255,255,.95)");
+      if (u.type === "spear" || u.type === "horse") S.parts.push({ k: "streak", x: ux + (u.type === "horse" ? 0 : 8), y: uy - 40, len: u.type === "horse" ? 70 : 56, life: 0.22, max: 0.22, vx: 0, vy: 0, g: 0 });
+      if (u.type === "horse") puff(ux, uy + 4, 6, "rgba(222,198,150,.8)", 55, 20);
+      if (u.type === "shield") sparks(laneX(best.lane, best.y) + best.jit, best.y - 20, 4, "rgba(255,244,200,1)", 70);
+      SFX.hit();
+    }
+  });
+}
+function updateProjs(dt) {
+  for (const p of S.projs) {
+    if (p.target && !p.target.dead) { p.tx = laneX(p.target.lane, p.target.y) + p.target.jit; p.ty = p.target.y - 12; }
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), s = p.spd * dt;
+    p.ang = Math.atan2(dy, dx);
+    p.tr = (p.tr || 0) + dt; if (p.tr > 0.025) { p.tr = 0; S.parts.push({ k: "dot", x: p.x, y: p.y, vx: 0, vy: 0, g: 0, life: 0.22, max: 0.22, r: 1.8, c: "rgba(255,255,255,.6)" }); }
+    if (d <= s) { p.done = true; if (p.target && !p.target.dead) applyDmg(p.target, p.dmg, 1); }
+    else { p.x += dx / d * s; p.y += dy / d * s; }
+  }
+  S.projs = S.projs.filter((p) => !p.done);
+}
+function shieldIn(lane) {
+  for (let r = 0; r < ROWS; r++) { const u = S.grid[r * COLS + lane]; if (u && u.type === "shield" && !u.down) return { u, i: r * COLS + lane }; }
+  return null;
+}
+function updateEnemies(dt) {
+  for (const e of S.enemies) {
+    e.flash = Math.max(0, e.flash - dt); e.hitT = Math.max(0, (e.hitT || 0) - dt);
+    if (e.dead) { e.fade -= dt; continue; }
+    e.step += dt * e.spd * 0.25;
+    if (!e.blocked && e.y > FT + 40) { const fi = enemyFrame(e); if (fi !== e.fi) { if (fi % 2 === 0 && e.fi != null) puff(laneX(e.lane, e.y) + e.jit * perspS(e.y), e.y, e.type === "cav" ? 3 : 2, "rgba(214,186,140,.7)", e.type === "cav" ? 26 : 16, 12); e.fi = fi; } }
+    const stopY = GT - 12;
+    const sh = shieldIn(e.lane);
+    if (e.y < stopY) { e.y = Math.min(stopY, e.y + e.spd * dt); e.blocked = false; continue; }
+    if (sh) {
+      e.blocked = true; e.atk -= dt;
+      if (e.atk <= 0) {
+        e.atk = 1.0; e.hitT = 0.3; sh.u.hp -= e.dmg; sh.u.flash = 0.12;
+        sparks(cellX(sh.i), cellY(sh.i) - 20, 3, "rgba(255,255,255,.9)", 60);
+        if (sh.u.hp <= 0) { sh.u.hp = 0; sh.u.down = true; puff(cellX(sh.i), cellY(sh.i), 10); floatText(cellX(sh.i), cellY(sh.i) - 34, tr("resting"), "#e9e2d0", 12); }
+      }
+    } else {
+      // reaches the camp
+      e.dead = true; e.fade = 0.3;
+      S.base = Math.max(0, S.base - e.dmg);
+      S.shake = Math.max(S.shake, 7); S.wallFlash[e.lane] = 0.5;
+      floatText(laneX(e.lane, GT), GT - 30, "-" + e.dmg, "#ff9a8a", 15);
+      puff(laneX(e.lane, GT), GT - 6, 10);
+      SFX.base();
+      if (S.base <= 0 && S.mode === "wave") { endGame(false); return; }
+    }
+  }
+  S.enemies = S.enemies.filter((e) => !e.dead || e.fade > 0);
+}
+function stepParts(dt) {
+  for (const p of S.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; if (p.k === "spark") { p.vx *= 0.92; p.vy *= 0.92; } if (p.rot != null) p.rot += dt * 4; }
+  S.parts = S.parts.filter((p) => p.life > 0);
+  for (const t of S.texts) { t.life -= dt; t.y -= 34 * dt; }
+  S.texts = S.texts.filter((t) => t.life > 0);
+}
+function update(rawDt) {
+  if (!S) return;
+  S.shake = Math.max(0, S.shake - rawDt * 22);
+  S.wallFlash = S.wallFlash.map((v) => Math.max(0, v - rawDt));
+  if (S.toast) { S.toast.t -= rawDt; if (S.toast.t <= 0) S.toast = null; }
+  if (S.banner) { S.banner.t -= rawDt; if (S.banner.t <= 0) S.banner = null; }
+  S.selT = Math.max(0, S.selT - rawDt);
+  stepParts(rawDt);
+  if (S.hitstop > 0) { S.hitstop -= rawDt; return; }
+  const dt = rawDt * S.speed;
+  if (S.mode === "prep") {
+    S.prepT -= dt;
+    S.grid.forEach((u) => { if (u) { u.anim += dt; u.pop = Math.max(0, u.pop - dt * 3.2); u.glow = Math.max(0, u.glow - dt * 1.4); u.lunge = Math.max(0, u.lunge - dt * 3); } });
+    if (S.prepT <= 0) startWave();
+    return;
+  }
+  if (S.mode === "end") { updateEnemies(dt); return; }
+  if (S.mode !== "wave") return;
+  S.time += dt; S.waveT += dt;
+  S.passiveT += dt;
+  if (S.passiveT >= 1.6) { S.passiveT -= 1.6; S.supply += 1; }
+  while (S.spawnQ.length && S.spawnQ[0].t <= S.waveT) spawnEnemy(S.spawnQ.shift());
+  updateUnits(dt);
+  updateProjs(dt);
+  updateEnemies(dt);
+  if (S.mode === "wave" && !S.spawnQ.length && !S.enemies.some((e) => !e.dead)) waveCleared();
+}
+
+/* ===================== rendering: background (cached) ===================== */
+let BG = null;
+/* ---- painted assets ---- */
+const IMG = {}, FLASH = {};
+const ASSET_FILES = {
+  bg: "bg.jpg", u_archer: "u_archer.png", u_spear: "u_spear.png", u_shield: "u_shield.png", u_horse: "u_horse.png", u_water: "u_water.png",
+  e_light: "e_light.png", e_armor: "e_armor.png", e_cav: "e_cav.png",
+  ui_card: "ui_card.png", ui_btn: "ui_btn.png", ui_dates: "ui_dates.png", ui_tile: "ui_tile.png", ui_hud: "ui_hud.png",
+  ui_refresh: "ui_refresh.png", ui_star: "ui_star.png", ui_seal: "ui_seal.png"
+};
+// frame atlases (4 hand-painted frames each). friendly: 0 idle, then wind-up / strike / recover. enemies: 4-frame walk.
+const ATLAS = {"e_light":{"n":4,"cw":192,"ch":309,"body":262.0},"e_armor":{"n":4,"cw":203,"ch":290,"body":290.0},"e_cav":{"n":4,"cw":182,"ch":378,"body":290.0},"u_archer":{"n":4,"cw":235,"ch":321,"body":265.0},"u_spear":{"n":4,"cw":218,"ch":368,"body":240.0},"u_shield":{"n":4,"cw":219,"ch":320,"body":255.0},"u_horse":{"n":4,"cw":326,"ch":355,"body":255.0},"u_water":{"n":4,"cw":314,"ch":294,"body":275.0}};
+Object.keys(ATLAS).forEach((k) => { ASSET_FILES["a_" + k] = "a_" + k + ".webp"; });
+let ASSETS_READY = false;
+function loadAssets() {
+  return Promise.all(Object.keys(ASSET_FILES).map((k) => new Promise((res) => {
+    const im = new Image();
+    im.onload = () => { IMG[k] = im; res(); };
+    im.onerror = () => res();
+    im.src = "assets/" + ASSET_FILES[k];
+  }))).then(() => {
+    // white "hit flash" silhouettes for every sprite
+    Object.keys(IMG).forEach((k) => {
+      if (!/^(a_|[ue]_)/.test(k)) return;
+      const c = document.createElement("canvas"); c.width = IMG[k].width; c.height = IMG[k].height;
+      const g = c.getContext("2d"); g.drawImage(IMG[k], 0, 0);
+      g.globalCompositeOperation = "source-atop"; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      FLASH[k] = c;
+    });
+    ASSETS_READY = true; buildBG();
+  });
+}
+function nine(c, im, dx, dy, dw, dh, cs, cd) {
+  if (!im) return;
+  const sw = im.width, sh = im.height, sx = [0, cs, sw - cs, sw], sy = [0, cs, sh - cs, sh];
+  const dxs = [dx, dx + cd, dx + dw - cd, dx + dw], dys = [dy, dy + cd, dy + dh - cd, dy + dh];
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++)
+    c.drawImage(im, sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j], dxs[i], dys[j], dxs[i + 1] - dxs[i], dys[j + 1] - dys[j]);
+}
+function buildBG() {
+  BG = document.createElement("canvas");
+  BG.width = cv.width; BG.height = cv.height;
+  const b = BG.getContext("2d");
+  b.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  b.imageSmoothingEnabled = true; b.imageSmoothingQuality = "high";
+  const im = IMG.bg;
+  if (im) { const sc = Math.max(W / im.width, H / im.height), dw = im.width * sc, dh = im.height * sc; b.drawImage(im, (W - dw) / 2, 0, dw, dh); }
+  else { b.fillStyle = "#e2bb7c"; b.fillRect(0, 0, W, H); }
+  // faint lane guides (perspective)
+  for (let l = 0; l < 3; l++) {
+    const yA = FT + 40, yB = GT;
+    b.fillStyle = "rgba(120,80,40,.10)";
+    b.beginPath(); b.moveTo(laneX(l, yA) - 16, yA); b.lineTo(laneX(l, yA) + 16, yA); b.lineTo(laneX(l, yB) + 34, yB); b.lineTo(laneX(l, yB) - 34, yB); b.closePath(); b.fill();
+  }
+  // soft darkening toward the camp for readability
+  let g = b.createLinearGradient(0, GT - 30, 0, SHOP_Y);
+  g.addColorStop(0, "rgba(110,70,30,0)"); g.addColorStop(1, "rgba(110,70,30,.28)");
+  b.fillStyle = g; b.fillRect(0, GT - 30, W, SHOP_Y - GT + 30);
+  g = b.createLinearGradient(0, FT, 0, FT + 26); g.addColorStop(0, "rgba(60,30,10,.35)"); g.addColorStop(1, "rgba(60,30,10,0)");
+  b.fillStyle = g; b.fillRect(0, FT, W, 26);
+  // painted camp slots
+  const tile = IMG.ui_tile;
+  for (let i = 0; i < COLS * ROWS; i++) {
+    const x = cellX(i), y = cellY(i);
+    b.fillStyle = "rgba(60,35,10,.22)"; b.beginPath(); b.ellipse(x, y + 14, 56, 18, 0, 0, 7); b.fill();
+    if (tile) { const tw = 112, th = tw * tile.height / tile.width; b.drawImage(tile, x - tw / 2, y - th / 2 + 6, tw, th); }
+  }
+  // shop panel: painted wood
+  g = b.createLinearGradient(0, SHOP_Y, 0, H);
+  g.addColorStop(0, "#6a4527"); g.addColorStop(1, "#3a2415");
+  b.fillStyle = g; b.fillRect(0, SHOP_Y, W, H - SHOP_Y);
+  b.strokeStyle = "rgba(20,10,4,.35)"; b.lineWidth = 1;
+  for (let k = 1; k < 5; k++) { const yy = SHOP_Y + k * (H - SHOP_Y) / 5; b.beginPath(); b.moveTo(0, yy); b.lineTo(W, yy); b.stroke(); }
+  b.strokeStyle = "rgba(255,210,150,.10)";
+  for (let k = 0; k < 40; k++) { const yy = SHOP_Y + 4 + hash(k) * (H - SHOP_Y - 8), xx = hash(k + 50) * W; b.beginPath(); b.moveTo(xx, yy); b.lineTo(xx + 20 + hash(k + 9) * 60, yy); b.stroke(); }
+  b.fillStyle = "#4b4a4c"; b.fillRect(0, SHOP_Y - 3, W, 5);
+  b.fillStyle = "#e4c878"; b.fillRect(0, SHOP_Y + 2, W, 2);
+  b.fillStyle = "rgba(255,255,255,.18)"; b.fillRect(0, SHOP_Y - 3, W, 1.5);
+}
+
+function rrB(b, x, y, w, h, r) { b.beginPath(); b.moveTo(x + r, y); b.arcTo(x + w, y, x + w, y + h, r); b.arcTo(x + w, y + h, x, y + h, r); b.arcTo(x, y + h, x, y, r); b.arcTo(x, y, x + w, y, r); b.closePath(); }
+
+/* ===================== rendering: painted figures (faceless, generic) ===================== */
+// body = on-screen height (logical px) of the soldier from head to feet at scale 1; atlases are scaled to match
+const SPR = { archer: { k: "u_archer", body: 63 }, spear: { k: "u_spear", body: 63 }, shield: { k: "u_shield", body: 63 }, horse: { k: "u_horse", body: 65 }, water: { k: "u_water", body: 61 } };
+const ESPR = { light: { k: "e_light", body: 64 }, armor: { k: "e_armor", body: 74 }, cav: { k: "e_cav", body: 76 } };
+const TSCALE = [0, 1, 1.07, 1.14];
+const FSTAT = {};
+function drawFrame(key, fi, body, fl, glowCol) {
+  FSTAT[key + ":" + fi] = (FSTAT[key + ":" + fi] || 0) + 1;
+  // draws atlas frame `fi` with feet at (0,0), horizontally centred (current transform)
+  const A = ATLAS[key], im = IMG["a_" + key]; if (!A || !im) return;
+  const ds = body / A.body, w = A.cw * ds, h = A.ch * ds;
+  if (glowCol) { ctx.shadowColor = glowCol; ctx.shadowBlur = 9 * cv.width / W; }
+  ctx.drawImage(im, fi * A.cw, 0, A.cw, A.ch, -w / 2, -h + 3 * ds, w, h);
+  ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+  const fc = FLASH["a_" + key];
+  if (fl > 0 && fc) { const a = ctx.globalAlpha; ctx.globalAlpha = a * clamp(fl * 7, 0, 0.85); ctx.drawImage(fc, fi * A.cw, 0, A.cw, A.ch, -w / 2, -h + 3 * ds, w, h); ctx.globalAlpha = a; }
+}
+function otext(txt, x, y, fill, stroke, lw) {
+  ctx.lineJoin = "round"; ctx.lineWidth = lw || 3; ctx.strokeStyle = stroke || "rgba(40,22,8,.9)";
+  ctx.strokeText(txt, x, y); ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+}
+// which painted frame a friendly unit shows (idle / wind-up before firing / strike / recover)
+function unitFrame(u) {
+  if (u.card || u.down) return 0;
+  const q = 1 - (u.lunge || 0), atk = (u.lunge || 0) > 0;
+  const eng = (u.eng || 0) > 0 && (u.cd || 0) > 0 && (u.cd || 0) < 0.24 && !atk;
+  switch (u.type) {
+    case "spear": return atk ? (q < 0.5 ? 2 : 3) : eng ? 1 : 0;
+    case "archer": return atk ? (q < 0.4 ? 1 : 3) : eng ? 1 : 0;
+    case "shield": return atk ? (q < 0.4 ? 1 : 3) : eng ? 2 : 0;
+    case "horse": return atk ? (q < 0.4 ? 2 : q < 0.75 ? 3 : 0) : eng ? 1 : 0;
+    case "water": return atk ? (q < 0.3 ? 1 : q < 0.7 ? 2 : 3) : 0;
+  }
+  return 0;
+}
+function drawUnit(u, x, y, scale, ghost) {
+  const t = u.anim + u.bob, fl = u.flash, col = TIER_COL[u.tier], sp = SPR[u.type];
+  const pop = u.pop > 0 ? 1 + Math.sin(Math.min(1, u.pop) * Math.PI) * 0.35 * Math.min(1, u.pop) : 1;
+  const sn = Math.sin(t * 3);
+  const lunge = Math.sin((u.lunge || 0) * Math.PI) * (u.type === "horse" ? 5 : 3);
+  const sc = scale * pop * TSCALE[u.tier];
+  ctx.save(); ctx.translate(x, y + 18);
+  if (ghost) ctx.globalAlpha = 0.8;
+  if (u.down && !u.card) ctx.globalAlpha *= 0.55;
+  if (u.ov) ctx.globalAlpha *= 0.92;
+  if (u.glow > 0) {
+    const gy = -sp.body * sc * 0.6, g = ctx.createRadialGradient(0, gy, 4, 0, gy, 78 * scale);
+    g.addColorStop(0, "rgba(255,236,150," + (0.85 * u.glow) + ")"); g.addColorStop(1, "rgba(255,236,150,0)");
+    ctx.fillStyle = g; ctx.fillRect(-80, gy - 80, 160, 160);
+  }
+  ctx.fillStyle = "rgba(40,22,8,.28)"; ctx.beginPath(); ctx.ellipse(0, 1, (u.type === "horse" ? 30 : 22) * sc, 7 * sc, 0, 0, 7); ctx.fill();
+  if (u.tier >= 2) { ctx.strokeStyle = rgb(col, 0.7 + 0.25 * Math.sin(t * 4)); ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 1, (u.type === "horse" ? 34 : 27) * sc, 9 * sc, 0, 0, 7); ctx.stroke(); }
+  ctx.translate(0, -lunge * scale);
+  ctx.scale(sc * (1 - sn * 0.008), sc * (1 + sn * 0.016));   // gentle breathing on top of the painted frames
+  drawFrame(sp.k, unitFrame(u), sp.body, fl, u.tier >= 2 ? rgb(col, 0.95) : null);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+function drawBadge(u, x, y) {
+  // star row + shield bar, drawn after all units so they are never covered
+  const st = IMG.ui_star, n = u.tier, fy = y + 18;
+  if (st) for (let k = 0; k < n; k++) { const sz = 13, sx = x + (k - (n - 1) / 2) * 11; ctx.drawImage(st, sx - sz / 2, fy + 3, sz, sz * st.height / st.width); }
+  if (u.type === "shield") {
+    const m = shieldMax(u), w = 44, by = fy + 18;
+    ctx.fillStyle = "rgba(30,18,8,.6)"; rr(x - w / 2 - 1, by - 1, w + 2, 7, 3.5); ctx.fill();
+    ctx.fillStyle = u.down ? "#9a9a9a" : "#e4c878"; rr(x - w / 2, by, Math.max(2, w * clamp(u.hp / m, 0, 1)), 5, 2.5); ctx.fill();
+  }
+}
+function enemyFrame(e) { return e.blocked ? ((e.hitT || 0) > 0.12 ? 2 : 0) : ((Math.floor(e.step * 0.6366) % 4) + 4) % 4; }
+function drawEnemy(e) {
+  const s = perspS(e.y), x = laneX(e.lane, e.y) + e.jit * s, y = e.y, fl = e.flash, sp = ESPR[e.type];
+  const walk = Math.sin(e.step), hit = Math.sin(clamp((e.hitT || 0) / 0.3, 0, 1) * Math.PI);
+  const fade = clamp((y - (FT + 18)) / 34, 0, 1);       // walk in out of the haze instead of popping in under the HUD
+  ctx.save(); ctx.translate(x, y);
+  ctx.globalAlpha = fade;
+  if (e.dead) { ctx.globalAlpha = clamp(e.fade / 0.45, 0, 1); ctx.translate(0, (0.45 - e.fade) * 20); }
+  ctx.scale(s, s);
+  ctx.fillStyle = "rgba(40,22,8,.28)"; ctx.beginPath(); ctx.ellipse(0, 1, e.type === "cav" ? 26 : 19, 6, 0, 0, 7); ctx.fill();
+  ctx.translate(0, hit * 6 - Math.abs(walk) * (e.blocked ? 0 : 1.2)); ctx.rotate(walk * (e.blocked ? 0.01 : 0.025));
+  drawFrame(sp.k, enemyFrame(e), sp.body, fl, null);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  if (!e.dead && fade > 0.3) {
+    const w = (e.type === "armor" ? 34 : 28) * s, by = Math.max(FT + 5, y - (sp.body * 1.25 + 4) * s);
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = "rgba(30,18,8,.6)"; rr(x - w / 2 - 1, by - 1, w + 2, 6, 3); ctx.fill();
+    ctx.fillStyle = e.type === "armor" ? "#d4d8de" : "#f0a080"; rr(x - w / 2, by, Math.max(2, w * clamp(e.hp / e.max, 0, 1)), 4, 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+function drawDate(x, y, s) {
+  const im = IMG.ui_dates; if (!im) return;
+  const h = 17 * s, w = im.width * h / im.height;
+  ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
+}
+
+
+/* ===================== rendering: HUD, shop, overlays ===================== */
+function btn(id, x, y, w, h) { S.btns.push({ id, x, y, w, h }); }
+function drawHUD() {
+  nine(ctx, IMG.ui_hud, -2, -4, W + 4, FT + 8, 58, 22);
+  ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  ctx.font = "bold 13px system-ui,sans-serif"; otext(tr("wave") + " " + Math.min(S.wave, WAVES) + "/" + WAVES, 12, 18, "#f6dd9a", "rgba(30,16,6,.95)", 3);
+  drawDate(22, 38, 1.15);
+  ctx.font = "bold 17px system-ui,sans-serif"; otext(String(S.supply), 36, 38.5, "#fff8e8", "rgba(30,16,6,.95)", 3.5);
+  // camp health bar
+  const bx = 96, bw = 150;
+  ctx.font = "bold 11px system-ui,sans-serif"; otext(tr("camp"), bx, 17, "#e4f2e8", "rgba(30,16,6,.95)", 3);
+  ctx.fillStyle = "rgba(20,10,4,.75)"; rr(bx - 1.5, 26.5, bw + 3, 15, 7.5); ctx.fill();
+  const fr = clamp(S.base / BASE_MAX, 0, 1);
+  const g = ctx.createLinearGradient(0, 28, 0, 40);
+  if (fr > 0.5) { g.addColorStop(0, "#9be0b4"); g.addColorStop(1, "#2f9a63"); } else if (fr > 0.25) { g.addColorStop(0, "#f6dd9a"); g.addColorStop(1, "#c99a34"); } else { g.addColorStop(0, "#f0a58c"); g.addColorStop(1, "#c8553a"); }
+  ctx.fillStyle = g; rr(bx, 28, Math.max(4, bw * fr), 12, 6); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.28)"; rr(bx + 2, 29, Math.max(2, bw * fr - 4), 3.5, 2); ctx.fill();
+  ctx.textAlign = "center"; ctx.font = "bold 10px system-ui,sans-serif"; otext(Math.ceil(S.base) + " / " + BASE_MAX, bx + bw / 2, 34.5, "#fff", "rgba(30,16,6,.9)", 2.5);
+  // speed + sfx buttons
+  const sx = W - 104;
+  const tog = (x, w, on, label, fs) => {
+    if (on) nine(ctx, IMG.ui_btn, x, 12, w, 30, 60, 13);
+    else { ctx.fillStyle = "rgba(20,10,4,.55)"; rr(x, 12, w, 30, 10); ctx.fill(); ctx.strokeStyle = "rgba(228,200,120,.55)"; ctx.lineWidth = 1.5; rr(x, 12, w, 30, 10); ctx.stroke(); }
+    ctx.font = "bold " + fs + "px system-ui,sans-serif"; ctx.textAlign = "center"; otext(label, x + w / 2, 27.5, "#fff8e8", "rgba(20,40,20,.8)", 2.5);
+  };
+  tog(sx, 44, S.speed === 2, "x" + S.speed, 13); btn("speed", sx, 12, 44, 30);
+  tog(sx + 50, 48, SFX_ON, "SFX " + (SFX_ON ? "on" : "off"), 11); btn("sfx", sx + 50, 12, 48, 30);
+}
+function drawShop() {
+  const y0 = SHOP_Y + 8, cw = 86, chh = H - SHOP_Y - 14;
+  const dragUnit = S.drag && S.drag.src === "grid" && S.drag.moved;
+  if (dragUnit) {
+    ctx.fillStyle = "rgba(228,140,110,.3)"; rr(6, y0, W - 12, chh, 12); ctx.fill();
+    ctx.strokeStyle = "rgba(255,200,170,.9)"; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; rr(6, y0, W - 12, chh, 12); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = "bold 15px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const u = S.grid[S.drag.idx];
+    const refund = u ? Math.floor(U[u.type].cost * [0, 1, 2, 4][u.tier] * 0.5) : 0;
+    otext(tr("sell") + "  +" + refund, W / 2, y0 + chh / 2, "#ffe9dc", "rgba(40,16,8,.9)", 3.5);
+    return;
+  }
+  for (let k = 0; k < 3; k++) {
+    const type = S.shop[k], x = 8 + k * (cw + 6), aff = canAfford(type);
+    const dragging = S.drag && S.drag.src === "shop" && S.drag.k === k && S.drag.moved;
+    ctx.globalAlpha = dragging ? 0.4 : 1;
+    // card frame
+    if (IMG.ui_card) ctx.drawImage(IMG.ui_card, x, y0, cw, chh); else { ctx.fillStyle = "#f1e3c2"; rr(x, y0, cw, chh, 10); ctx.fill(); }
+    // unit art: stands on the card and may pop out above it
+    ctx.save();
+    if (!aff) ctx.globalAlpha *= 0.6;
+    drawUnit({ type, tier: 1, anim: performance.now() / 1000 + k, bob: 0, pop: 0, lunge: 0, glow: 0, flash: 0, hp: U.shield.hp, down: false, card: true }, x + cw / 2, y0 + chh * 0.6 - 18, type === "spear" ? 0.86 : type === "horse" ? 0.9 : 1.0, false);
+    ctx.restore();
+    ctx.globalAlpha = dragging ? 0.4 : 1;
+    if (!aff) { ctx.fillStyle = "rgba(50,30,15,.28)"; rr(x + 5, y0 + 4, cw - 10, chh - 10, 8); ctx.fill(); }
+    // name on the ribbon, cost chip top-right
+    ctx.textBaseline = "middle"; ctx.textAlign = "center"; ctx.font = "bold 11px system-ui,sans-serif";
+    otext(T[LANG].units[type], x + cw / 2, y0 + chh * 0.725, "#fff8e8", "rgba(10,40,25,.95)", 3);
+    ctx.fillStyle = "rgba(30,18,8,.72)"; rr(x + cw - 40, y0 + 7, 32, 17, 8.5); ctx.fill();
+    ctx.strokeStyle = aff ? "rgba(228,200,120,.9)" : "rgba(240,130,100,.9)"; ctx.lineWidth = 1; rr(x + cw - 40, y0 + 7, 32, 17, 8.5); ctx.stroke();
+    drawDate(x + cw - 32, y0 + 15.5, 0.7);
+    ctx.textAlign = "center"; ctx.font = "bold 12px system-ui,sans-serif";
+    ctx.fillStyle = aff ? "#fff3c8" : "#ffb8a0"; ctx.fillText(String(U[type].cost), x + cw - 19, y0 + 16);
+    ctx.globalAlpha = 1;
+  }
+  const rx = 8 + 3 * (cw + 6), rw = W - 8 - rx;
+  ctx.fillStyle = "rgba(20,10,4,.45)"; rr(rx, y0, rw, chh, 12); ctx.fill();
+  ctx.strokeStyle = "rgba(228,200,120,.65)"; ctx.lineWidth = 1.5; rr(rx, y0, rw, chh, 12); ctx.stroke();
+  if (IMG.ui_refresh) { const sz = 38; ctx.drawImage(IMG.ui_refresh, rx + rw / 2 - sz / 2, y0 + 8, sz, sz); }
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "bold 11px system-ui,sans-serif"; otext(tr("reroll"), rx + rw / 2, y0 + 58, "#fff8e8", "rgba(20,10,4,.9)", 3);
+  ctx.font = "bold 10px system-ui,sans-serif"; otext(tr("free"), rx + rw / 2, y0 + 72, "#b6ecc8", "rgba(20,10,4,.9)", 3);
+  btn("reroll", rx, y0, rw, chh);
+}
+function drawPrep() {
+  const mix = WAVE_MIX[S.wave - 1];
+  const y = FT + 84;
+  ctx.fillStyle = "rgba(40,24,12,.8)"; rr(W / 2 - 150, y - 16, 300, 34, 12); ctx.fill();
+  ctx.strokeStyle = "rgba(228,200,120,.7)"; ctx.lineWidth = 1.5; rr(W / 2 - 150, y - 16, 300, 34, 12); ctx.stroke();
+  ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.fillStyle = "#f6dd9a"; ctx.font = "bold 12px system-ui,sans-serif";
+  ctx.fillText(tr("next"), W / 2 - 140, y + 1);
+  let x = W / 2 - 92;
+  ["light", "armor", "cav"].forEach((t, k) => {
+    if (!mix[k]) return;
+    ctx.fillStyle = "#fff8e8"; ctx.font = "bold 12px system-ui,sans-serif";
+    const txt = T[LANG].enemies[t] + " " + mix[k];
+    ctx.fillText(txt, x, y + 1); x += ctx.measureText(txt).width + 14;
+  });
+  // start button (painted)
+  const bw = 210, bh = 58, bx = W / 2 - bw / 2, by = GT - 150;
+  const p = 1 + Math.sin(performance.now() / 260) * 0.03;
+  ctx.save(); ctx.translate(W / 2, by + bh / 2); ctx.scale(p, p); ctx.translate(-W / 2, -(by + bh / 2));
+  ctx.fillStyle = "rgba(40,22,8,.3)"; rr(bx + 4, by + 8, bw - 8, bh - 6, 16); ctx.fill();
+  nine(ctx, IMG.ui_btn, bx, by, bw, bh, 60, 24);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "bold 17px system-ui,sans-serif"; otext(tr("startWave") + " ▶", W / 2, by + 24, "#fffbe8", "rgba(10,50,30,.95)", 3.5);
+  ctx.font = "600 11px system-ui,sans-serif"; otext(Math.ceil(S.prepT) + tr("auto"), W / 2, by + 43, "#d8f2e0", "rgba(10,50,30,.95)", 3);
+  ctx.restore();
+  btn("start", bx, by, bw, bh);
+}
+
+let SHOW_HINT = true;
+function render() {
+  if (!S) return;
+  if (!ASSETS_READY) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#0a2f26"; ctx.fillRect(0, 0, cv.width, cv.height); return; }
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  S.btns = [];
+  ctx.save();
+  if (S.shake > 0.1) ctx.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake * 0.7);
+  if (BG) ctx.drawImage(BG, 0, 0, W, H);
+  // wall flash where the camp was hit
+  for (let l = 0; l < 3; l++) if (S.wallFlash[l] > 0) {
+    const g = ctx.createRadialGradient(laneX(l, GT), GT - 10, 4, laneX(l, GT), GT - 10, 70);
+    g.addColorStop(0, "rgba(255,120,90," + (0.6 * S.wallFlash[l]) + ")"); g.addColorStop(1, "rgba(255,120,90,0)");
+    ctx.fillStyle = g; ctx.fillRect(laneX(l, GT) - 70, GT - 80, 140, 140);
+  }
+  // range ring for a selected unit
+  if (S.sel >= 0 && S.selT > 0 && S.grid[S.sel]) {
+    const u = S.grid[S.sel], d = U[u.type], x = cellX(S.sel), y = cellY(S.sel);
+    ctx.globalAlpha = clamp(S.selT, 0, 1);
+    ctx.strokeStyle = "rgba(255,240,190,.85)"; ctx.fillStyle = "rgba(255,240,190,.12)"; ctx.lineWidth = 1.5;
+    if (d.kind === "ranged") { ctx.beginPath(); ctx.arc(x, y, d.range, 0, 7); ctx.fill(); ctx.stroke(); }
+    else if (d.kind === "lane") { ctx.fillRect(x - 40, y - d.range, 80, d.range); ctx.strokeRect(x - 40, y - d.range, 80, d.range); }
+    ctx.globalAlpha = 1;
+  }
+  // enemies sorted by depth
+  const es = S.enemies.slice().sort((a, b) => a.y - b.y);
+  for (const e of es) drawEnemy(e);
+  // units
+  for (let i = 0; i < S.grid.length; i++) {
+    const u = S.grid[i]; if (!u) continue;
+    if (S.drag && S.drag.src === "grid" && S.drag.idx === i && S.drag.moved) continue;
+    u.ov = i >= COLS && !!S.grid[i - COLS];
+    drawUnit(u, cellX(i), cellY(i) - 14, 1, false);
+  }
+  for (let i = 0; i < S.grid.length; i++) {
+    const u = S.grid[i]; if (!u) continue;
+    if (S.drag && S.drag.src === "grid" && S.drag.idx === i && S.drag.moved) continue;
+    drawBadge(u, cellX(i), cellY(i) - 14);
+  }
+  // projectiles (painted-style arrows with fletching)
+  for (const p of S.projs) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang || -Math.PI / 2); ctx.scale(1.5, 1.5);
+    ctx.strokeStyle = "rgba(40,22,8,.7)"; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(5, 0); ctx.stroke();
+    ctx.strokeStyle = p.tier >= 2 ? rgb(TIER_COL[p.tier]) : "#a8743a"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(5, 0); ctx.stroke();
+    ctx.fillStyle = "#e4e4e8"; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(4, -2.6); ctx.lineTo(4, 2.6); ctx.fill();
+    ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-9, -2.6); ctx.lineTo(-6, -2); ctx.lineTo(-8, 0); ctx.lineTo(-6, 2); ctx.lineTo(-9, 2.6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  // particles
+  for (const p of S.parts) {
+    const a = clamp(p.life / p.max, 0, 1);
+    ctx.globalAlpha = a;
+    if (p.k === "dot") { ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.6 + 0.4 * a), 0, 7); ctx.fill(); }
+    else if (p.k === "spark") { ctx.fillStyle = p.c; ctx.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r * a + 1, p.r * a + 1); }
+    else if (p.k === "star") {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; const r = p.r;
+      ctx.beginPath(); for (let k = 0; k < 10; k++) { const rr2 = k % 2 ? r * 0.45 : r, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2); } ctx.closePath(); ctx.fill(); ctx.restore();
+    } else if (p.k === "ring") {
+      const t = 1 - a, r = lerp(p.r0, p.r1, 1 - Math.pow(1 - t, 2));
+      ctx.strokeStyle = p.c + (a * 0.9) + ")"; ctx.lineWidth = 3 + 5 * a; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.stroke();
+    } else if (p.k === "streak") {
+      ctx.strokeStyle = "rgba(255,250,225," + (a * 0.9) + ")"; ctx.lineWidth = 3 * a + 1; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - p.len * (1 - a * 0.4)); ctx.stroke();
+    } else if (p.k === "slash") {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.strokeStyle = p.c; ctx.lineWidth = 3 * a + 0.5;
+      ctx.beginPath(); ctx.arc(0, 0, 12, -2.3, -0.6); ctx.stroke(); ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // floating numbers
+  for (const t of S.texts) {
+    const a = clamp(t.life / t.max * 1.6, 0, 1), sc = t.life > t.max - 0.12 ? 1 + (t.life - (t.max - 0.12)) * 4 : 1;
+    ctx.globalAlpha = a; ctx.font = "bold " + Math.round(t.size * sc) + "px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(30,24,16,.75)"; ctx.strokeText(t.text, t.x, t.y);
+    ctx.fillStyle = t.c; ctx.fillText(t.text, t.x, t.y); ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  // UI (not shaken)
+  drawHUD();
+  if (S.mode === "prep") drawPrep();
+  drawShop();
+  // drag ghost + drop highlight
+  if (S.drag && S.drag.moved) {
+    const d = S.drag, ci = cellAt(d.x, d.y);
+    if (ci >= 0) {
+      const tgt = S.grid[ci], type = d.src === "shop" ? S.shop[d.k] : S.grid[d.idx] && S.grid[d.idx].type, tier = d.src === "shop" ? 1 : S.grid[d.idx] && S.grid[d.idx].tier;
+      const canMerge = tgt && tgt.type === type && tgt.tier === tier && tier < 3 && !(d.src === "grid" && ci === d.idx);
+      ctx.strokeStyle = canMerge ? "rgba(255,226,120,1)" : "rgba(255,255,255,.7)"; ctx.lineWidth = canMerge ? 3 : 2;
+      rr(cellX(ci) - 54, cellY(ci) - CH / 2 + 4, 108, CH - 8, 10); ctx.stroke();
+      if (canMerge) { ctx.fillStyle = "rgba(255,226,120," + (0.18 + 0.1 * Math.sin(performance.now() / 90)) + ")"; rr(cellX(ci) - 54, cellY(ci) - CH / 2 + 4, 108, CH - 8, 10); ctx.fill(); }
+    }
+    const gu = d.src === "shop" ? { type: S.shop[d.k], tier: 1 } : S.grid[d.idx];
+    if (gu) drawUnit(Object.assign({ anim: performance.now() / 1000, bob: 0, pop: 0, lunge: 0, glow: 0, flash: 0, hp: 1, down: false }, gu), d.x, d.y - 30, 1.1, true);
+  }
+  // merge hint
+  if (SHOW_HINT && !S.merged1 && (S.mode === "prep" || S.mode === "wave") && hasMergeable()) {
+    const a = 0.75 + 0.25 * Math.sin(performance.now() / 200);
+    ctx.globalAlpha = a; ctx.font = "bold 12px system-ui,sans-serif"; const tw = ctx.measureText(tr("hint")).width + 24;
+    ctx.fillStyle = "rgba(143,111,40,.95)"; rr(W / 2 - tw / 2, GT - 46, tw, 26, 13); ctx.fill();
+    ctx.fillStyle = "#fff8e8"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tr("hint"), W / 2, GT - 32.5); ctx.globalAlpha = 1;
+  }
+  if (S.banner) {
+    const b = S.banner, a = clamp(Math.min(b.t, 2.2 - b.t + 0.15) * 4, 0, 1);
+    ctx.globalAlpha = a; ctx.font = "bold 22px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const tw = Math.max(ctx.measureText(b.text).width, b.sub ? 180 : 0) + 40, bh = b.sub ? 62 : 46, by = FT + 150;
+    ctx.fillStyle = "rgba(11,61,48,.85)"; rr(W / 2 - tw / 2, by, tw, bh, 16); ctx.fill();
+    ctx.strokeStyle = "rgba(228,200,120,.8)"; ctx.lineWidth = 1.5; rr(W / 2 - tw / 2, by, tw, bh, 16); ctx.stroke();
+    ctx.fillStyle = "#e4c878"; ctx.fillText(b.text, W / 2, by + 23);
+    if (b.sub) { ctx.font = "600 12px system-ui,sans-serif"; ctx.fillStyle = "#fff8e8"; ctx.fillText(b.sub, W / 2, by + 46); }
+    ctx.globalAlpha = 1;
+  }
+  if (S.toast) {
+    ctx.globalAlpha = clamp(S.toast.t * 3, 0, 1); ctx.font = "bold 12.5px system-ui,sans-serif"; const tw = ctx.measureText(S.toast.text).width + 26;
+    ctx.fillStyle = "rgba(60,30,20,.86)"; rr(W / 2 - tw / 2, SHOP_Y - 40, tw, 28, 14); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(S.toast.text, W / 2, SHOP_Y - 25.5); ctx.globalAlpha = 1;
+  }
+}
+function hasMergeable() {
+  for (let i = 0; i < S.grid.length; i++) for (let j = i + 1; j < S.grid.length; j++) {
+    const a = S.grid[i], b = S.grid[j]; if (a && b && a.type === b.type && a.tier === b.tier && a.tier < 3) return true;
+  }
+  return false;
+}
+
+/* ===================== input: tap, drag & drop ===================== */
+function toLogical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+function cellAt(x, y) {
+  if (y < GT - 22 || y > GT + ROWS * CH) return -1;
+  const c = Math.floor(x / 120), r = Math.max(0, Math.floor((y - GT) / CH));
+  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return -1;
+  return r * COLS + c;
+}
+function shopCardAt(x, y) { if (y < SHOP_Y + 8 || y > H - 8) return -1; const k = Math.floor((x - 8) / 92); return (k >= 0 && k < 3 && x - 8 - k * 92 <= 86) ? k : -1; }
+function hitBtn(x, y) { for (const b of S.btns) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b.id; return null; }
+cv.addEventListener("pointerdown", (ev) => {
+  if (!S || S.mode === "start" || S.mode === "narr" || S.mode === "end") return;
+  ev.preventDefault();
+  try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+  const p = toLogical(ev);
+  const b = hitBtn(p.x, p.y);
+  if (b === "speed") { S.speed = S.speed === 1 ? 2 : 1; SFX.click(); return; }
+  if (b === "sfx") { SFX_ON = !SFX_ON; syncSfx(); SFX.click(); return; }
+  if (b === "start") { startWave(); return; }
+  if (b === "reroll") { reroll(); return; }
+  const k = shopCardAt(p.x, p.y);
+  if (k >= 0) { S.drag = { src: "shop", k, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; return; }
+  const ci = cellAt(p.x, p.y);
+  if (ci >= 0 && S.grid[ci]) { S.drag = { src: "grid", idx: ci, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; }
+});
+cv.addEventListener("pointermove", (ev) => {
+  if (!S || !S.drag) return;
+  const p = toLogical(ev); S.drag.x = p.x; S.drag.y = p.y;
+  if (Math.hypot(p.x - S.drag.sx, p.y - S.drag.sy) > 8) S.drag.moved = true;
+});
+function endDrag(ev) {
+  if (!S || !S.drag) return;
+  const d = S.drag; S.drag = null;
+  const p = ev ? toLogical(ev) : { x: d.x, y: d.y };
+  if (d.src === "shop") {
+    if (!d.moved) { buyCard(d.k, -1); return; }
+    const ci = cellAt(p.x, p.y);
+    if (ci >= 0) buyCard(d.k, ci);
+    return;
+  }
+  if (!d.moved) { S.sel = d.idx; S.selT = 1.6; return; }
+  if (p.y >= SHOP_Y) { sellUnit(d.idx); return; }
+  const ci = cellAt(p.x, p.y);
+  if (ci >= 0) moveUnit(d.idx, ci);
+}
+cv.addEventListener("pointerup", endDrag);
+cv.addEventListener("pointercancel", () => { if (S) S.drag = null; });
+
+/* ===================== screens ===================== */
+function showOv(id) { ["ovStart", "ovNarr", "ovEnd"].forEach((k) => { $(k).hidden = k !== id; }); }
+function syncSfx() { document.querySelectorAll("[data-act='sfx']").forEach((b) => { b.textContent = "SFX " + (SFX_ON ? "on" : "off"); b.setAttribute("aria-pressed", String(SFX_ON)); }); }
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { const v = T[LANG][el.getAttribute("data-i18n")]; if (typeof v === "string") el.textContent = v; });
+  document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+  const bc = $("bestChip"); bc.hidden = !(BEST.wins > 0 || BEST.bestWave > 0); bc.textContent = tr("bestChip")(BEST);
+  if (S && S.result) fillEnd();
+  syncSfx();
+}
+function fillEnd() {
+  const won = S.result === "win";
+  $("endTitle").textContent = won ? tr("win") : tr("lose");
+  $("endBlurb").textContent = won ? tr("winBlurb") : tr("loseBlurb");
+  $("sWave").textContent = (won ? WAVES : S.wave - 1) + "/" + WAVES;
+  $("sHp").textContent = Math.ceil(S.base);
+  $("sKills").textContent = S.kills;
+  $("sMerges").textContent = S.merges;
+  $("sTier").textContent = "★".repeat(S.bestTier);
+  const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60);
+  $("sTime").textContent = m + ":" + String(s).padStart(2, "0");
+  $("endBest").textContent = tr("bestChip")(BEST);
+  $("teaser").hidden = !won;
+}
+function showEnd() { if (!S || S.mode !== "end") return; fillEnd(); showOv("ovEnd"); }
+function newRun(withNarr) {
+  S = freshState(); fillShop();
+  if (withNarr) { S.mode = "narr"; showOv("ovNarr"); }
+  else { S.mode = "prep"; showOv(null); }
+}
+document.addEventListener("click", (e) => {
+  const lg = e.target.closest("[data-lang]");
+  if (lg) { LANG = lg.dataset.lang === "en" ? "en" : "ko"; try { localStorage.setItem("bg-lang", LANG); } catch (x) {} applyLang(); return; }
+  if (e.target.closest("[data-act='sfx']")) { SFX_ON = !SFX_ON; syncSfx(); SFX.click(); }
+});
+$("btnStart").addEventListener("click", () => newRun(true));
+$("btnNarr").addEventListener("click", () => { S.mode = "prep"; S.prepT = 20; showOv(null); });
+$("btnRestart").addEventListener("click", () => newRun(false));
+$("btnHome").addEventListener("click", () => { S = freshState(); fillShop(); applyLang(); showOv("ovStart"); });
+
+/* ===================== resize + loop ===================== */
+function resize() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let fw = Math.min(vw, 460);
+  H = clamp(Math.round(W * vh / fw), 640, 820);
+  let fh = fw * H / W;
+  if (fh > vh) { fh = vh; fw = fh * W / H; }
+  frame.style.width = fw + "px"; frame.style.height = fh + "px";
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(fw * dpr); cv.height = Math.round(fh * dpr);
+  SHOP_Y = H - 106; CH = 68; GT = SHOP_Y - ROWS * CH - 8; FT = 54;
+  buildBG();
+}
+const PERF = { n: 0, sum: 0, max: 0 };
+let last = performance.now(), MANUAL = false;
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!MANUAL && !document.hidden) update(dt);
+  const t0 = performance.now(); render(); const ms = performance.now() - t0;
+  PERF.n++; PERF.sum += ms; PERF.max = Math.max(PERF.max, ms);
+  requestAnimationFrame(loop);
+}
+window.addEventListener("resize", resize);
+
+/* ===================== test hooks ===================== */
+let BGAME_READY = null;
+window.BGAME = {
+  get ready() { return BGAME_READY; }, get assetsReady() { return ASSETS_READY; }, IMG,
+  get S() { return S; }, FSTAT, U, E, POOL, WAVES, PERF, cellX, cellY,
+  set manual(v) { MANUAL = v; }, get manual() { return MANUAL; },
+  newRun, startWave, buyCard, reroll, moveUnit, sellUnit, render,
+  advance(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { update(1 / 60); if (S.mode === "end") break; } render(); },
+  layout() { return { W, H, FT, GT, CH, SHOP_Y }; },
+  hideHint(v) { SHOW_HINT = !v; }
+};
+
+resize();
+S = freshState(); fillShop();
+BGAME_READY = loadAssets();
+applyLang();
+showOv("ovStart");
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
